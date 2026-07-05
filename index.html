@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Spotify — Discovery Dial (prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#121212;--card:#1F1F1F;--card2:#242424;--line:#2A2A2A;--text:#FFFFFF;--muted:#B3B3B3;--dim:#7A7A7A;
+    --green:#1ED760;--teal:#37C7C7;--violet:#8B5CF6;--hot:#FF7A45;--f:'Figtree',system-ui,sans-serif}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#000;font-family:var(--f);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px 10px;-webkit-font-smoothing:antialiased}
+  .phone{width:392px;max-width:100%;height:828px;max-height:96vh;background:var(--bg);border-radius:30px;border:1px solid #262626;overflow:hidden;position:relative;box-shadow:0 40px 100px rgba(0,0,0,.7)}
+  .screen{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;transition:transform .3s cubic-bezier(.3,.7,.3,1)}
+  .scroll{flex:1;overflow-y:auto;scrollbar-width:none;padding-bottom:150px}
+  .scroll::-webkit-scrollbar{display:none}
+  #radioScr{transform:translateX(100%)}
+  #queueScr{transform:translateY(105%)}
+  .nav-radio #radioScr{transform:translateX(0)}
+  .nav-queue #queueScr{transform:translateY(0)}
+
+  /* home */
+  .hbar{display:flex;align-items:center;gap:9px;padding:16px 16px 10px;position:sticky;top:0;background:var(--bg);z-index:3}
+  .hav{width:30px;height:30px;border-radius:50%;background:#B39DDB;color:#000;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none}
+  .hchip{font-size:13px;font-weight:600;padding:7px 15px;border-radius:20px;background:#232323;color:#fff}
+  .hchip.on{background:var(--green);color:#000}
+  h2.sec{font-weight:800;font-size:22px;letter-spacing:-.01em;margin:20px 16px 12px}
+  .fanhead{display:flex;align-items:center;gap:10px;margin:22px 16px 12px}
+  .fanhead .fa{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#5a3a1a,#8a5a2a);flex:none}
+  .fanhead .fs{font-size:12px;color:var(--muted)}.fanhead .fn{font-weight:800;font-size:21px;letter-spacing:-.01em}
+  .rail{display:flex;gap:12px;overflow-x:auto;padding:0 16px;scrollbar-width:none}
+  .rail::-webkit-scrollbar{display:none}
+  .rcard{flex:none;width:132px}
+  .rt{width:132px;height:132px;border-radius:6px;position:relative;display:flex;align-items:flex-end;padding:10px;font-weight:900;font-size:15px;color:#111;overflow:hidden}
+  .rt .radio-tag{position:absolute;top:8px;right:8px;font-size:8.5px;font-weight:800;letter-spacing:.12em;color:#111}
+  .rt .sp{position:absolute;top:8px;left:8px;width:14px;height:14px;border-radius:50%;background:#111}
+  .rt .circ{position:absolute;top:26px;left:50%;transform:translateX(-50%);width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.22)}
+  .rl{font-size:12px;color:var(--muted);margin-top:7px;line-height:1.35}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:0 16px}
+  .gcard{display:flex;align-items:center;gap:10px;background:#242424;border-radius:5px;overflow:hidden;height:52px}
+  .gt{width:52px;height:52px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:15px}
+  .gl{font-size:12.5px;font-weight:700}
+
+  /* the Dial promo card (placed between For fans of and Popular radio) */
+  .dialcard{margin:22px 16px 0;border-radius:10px;padding:18px;position:relative;overflow:hidden;cursor:pointer;
+    background:linear-gradient(115deg,#0e3a20 0%,#14833b 55%,#1ED760 130%)}
+  .dialcard .nb{font-size:10px;font-weight:800;letter-spacing:.1em;background:#000;color:var(--green);display:inline-block;padding:4px 8px;border-radius:4px}
+  .dialcard h3{font-weight:900;font-size:24px;letter-spacing:-.02em;margin:10px 0 4px;color:#fff}
+  .dialcard p{font-size:12.5px;color:rgba(255,255,255,.88);max-width:27ch;line-height:1.4}
+  .dialcard .ha{display:flex;gap:8px;margin-top:14px}
+  .hbtn{font-weight:800;font-size:13px;border:none;border-radius:20px;padding:10px 18px;cursor:pointer;font-family:var(--f)}
+  .hbtn.solid{background:#fff;color:#000}.hbtn.ghost{background:rgba(0,0,0,.3);color:#fff}
+  .dialcard .knob{position:absolute;right:14px;top:16px;width:64px;height:64px;border-radius:50%;
+    background:conic-gradient(var(--teal),var(--violet),var(--hot),var(--teal));padding:4px}
+  .dialcard .knob i{display:block;width:100%;height:100%;border-radius:50%;background:#0e3a20;position:relative}
+  .dialcard .knob i::after{content:'';position:absolute;top:5px;left:50%;width:4px;height:14px;background:#fff;border-radius:2px;transform:translateX(-50%)}
+
+  /* radio page */
+  .rhead{position:relative;padding:16px 16px 0;background:linear-gradient(180deg,#8f3a3a,#402020 70%,var(--bg));}
+  .rback{font-size:24px;cursor:pointer;line-height:1}
+  .rart{width:180px;height:180px;margin:14px auto 0;border-radius:8px;background:linear-gradient(135deg,#f2a0a0,#e86464);position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px;font-weight:900;font-size:19px;color:#111}
+  .rart .radio-tag{position:absolute;top:10px;right:10px;font-size:9px;font-weight:800;letter-spacing:.12em;color:#111}
+  .rart .circ{position:absolute;top:34px;left:50%;transform:translateX(-50%);width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.35)}
+  .rtitle{font-weight:900;font-size:22px;margin:14px 0 2px;padding:0 16px}
+  .rsub{font-size:12.5px;color:var(--muted);padding:0 16px}
+  .rmeta{font-size:12px;color:var(--muted);padding:0 16px;margin-top:4px}
+  .ractions{display:flex;align-items:center;gap:18px;padding:12px 16px 4px}
+  .ric{font-size:20px;color:var(--muted)}
+  .rplay{margin-left:auto;width:48px;height:48px;border-radius:50%;background:var(--green);color:#000;display:flex;align-items:center;justify-content:center;font-size:19px}
+
+  /* chips row on radio page (includes More discovery + Dial chip) */
+  .chiprow{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none}
+  .chiprow::-webkit-scrollbar{display:none}
+  .rchip{flex:none;font-size:12.5px;font-weight:600;padding:8px 14px;border-radius:20px;background:#2a2a2a;color:#fff;cursor:pointer;border:1px solid transparent}
+  .rchip.dialchip{background:linear-gradient(90deg,#123f24,#155c31);border:1px solid var(--green);color:var(--green);display:flex;align-items:center;gap:6px}
+  .rchip.md{border:1px solid #3a3a3a}
+  .rchip.md:active{background:#333}
+
+  /* dial panel (expands on radio page) */
+  .dialpanel{margin:12px 16px 0;background:#1c1c1c;border:1px solid var(--line);border-radius:10px;padding:16px;display:none}
+  .dialpanel.open{display:block;animation:fade .25s ease}
+  .dp-row{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:10px}
+  .dnum{font-weight:900;font-size:42px;line-height:.85;letter-spacing:-.03em;color:var(--dialc,#8B5CF6)}
+  .dstate{text-align:right}.dstate .s{font-weight:800;font-size:15px}.dstate .d{font-size:11.5px;color:var(--muted);max-width:19ch}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:20px;background:linear-gradient(90deg,var(--teal),var(--violet) 50%,var(--hot));outline:none;margin-top:6px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:var(--dialc,#8B5CF6);border:3px solid #1c1c1c;cursor:pointer}
+  .ticks{display:flex;justify-content:space-between;font-size:9.5px;color:var(--dim);margin-top:7px;font-weight:600}
+  .dp-lanes{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+  .lchip{font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:16px;background:#262626;color:#fff;cursor:pointer;border:1px solid transparent}
+  .lchip.on{background:var(--green);color:#000}
+  .dp-mood{width:100%;background:#262626;border:1px solid var(--line);border-radius:8px;color:#fff;font-size:12.5px;padding:9px 12px;margin-top:12px;font-family:var(--f)}
+  .dp-mood:focus{outline:none;border-color:var(--green)}
+  .dp-actions{display:flex;gap:8px;margin-top:12px}
+  .dp-btn{flex:1;font-weight:800;font-size:13px;border:none;border-radius:20px;padding:11px;cursor:pointer;font-family:var(--f)}
+  .dp-btn.go{background:var(--green);color:#000}
+  .dp-btn.sur{background:#2f2f2f;color:#fff}
+  .langrow{display:flex;gap:6px;margin-top:10px}
+  .langrow button{flex:1;font-size:11px;font-weight:700;padding:7px;border-radius:8px;border:1px solid var(--line);background:#232323;color:var(--muted);cursor:pointer;font-family:var(--f)}
+  .langrow button.on{background:#2f2f2f;color:#fff;border-color:#4a4a4a}
+
+  /* track list */
+  .meter{padding:14px 16px 0;display:none}
+  .meter.show{display:block}
+  .meterbar{display:flex;height:7px;border-radius:5px;overflow:hidden;background:#242424}
+  .meterbar span{transition:width .6s cubic-bezier(.2,.7,.2,1)}
+  .meterkey{display:flex;gap:12px;margin-top:8px;font-size:10.5px;color:var(--muted);flex-wrap:wrap}
+  .meterkey b{color:#fff}.mk{display:flex;align-items:center;gap:5px}.mkd{width:8px;height:8px;border-radius:2px}
+  .tlist{padding:6px 16px 0}
+  .track{display:flex;gap:11px;padding:9px 0;cursor:pointer;align-items:center}
+  .tart{width:46px;height:46px;border-radius:4px;flex:none;background:#333 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
+  .tinfo{flex:1;min-width:0}
+  .tt{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:7px}
+  .ntag{font-size:8.5px;font-weight:800;letter-spacing:.06em;padding:2px 5px;border-radius:3px;flex:none;text-transform:uppercase}
+  .ta{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .why{font-size:11px;color:var(--dim);margin-top:2px;line-height:1.35}
+  .tdots{color:var(--muted);font-size:16px;padding-left:6px}
+  .loading{padding:26px;text-align:center;color:var(--muted);font-size:13px;display:none}
+  .loading.show{display:block}
+  .spin{width:22px;height:22px;border:2px solid #333;border-top-color:var(--green);border-radius:50%;margin:0 auto 10px;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .errbox{margin:12px 16px;background:#3a1f1f;border:1px solid #5c2b2b;border-radius:8px;padding:12px;font-size:12px;color:#f0b3b3;display:none}
+
+  /* queue screen */
+  .qhead{display:flex;align-items:center;justify-content:space-between;padding:16px}
+  .qhead .qt{font-weight:800;font-size:20px}
+  .qclose{font-size:22px;color:var(--muted);cursor:pointer}
+  .qsec{font-size:12px;font-weight:800;letter-spacing:.05em;color:var(--muted);padding:10px 16px 4px;text-transform:uppercase}
+  .qrow{display:flex;align-items:center;gap:11px;padding:8px 16px}
+  .qart{width:42px;height:42px;border-radius:4px;background:#333 center/cover;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800}
+  .qinfo{flex:1;min-width:0}
+  .qtt{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qtt.now{color:var(--green)}
+  .qta{font-size:11px;color:var(--muted)}
+  .qlines{color:var(--muted)}
+  .qempty{padding:8px 16px;font-size:12px;color:var(--dim)}
+
+  /* player + tabs */
+  .player{position:absolute;left:6px;right:6px;bottom:62px;background:#5a2a2a;border-radius:7px;padding:8px 10px;z-index:6;display:flex;align-items:center;gap:10px;cursor:pointer}
+  .player.green{background:#1f3a2a}
+  .part{width:34px;height:34px;border-radius:4px;background:#333 center/cover;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
+  .pinfo{flex:1;min-width:0}
+  .pt{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pa{font-size:10.5px;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pic{font-size:16px;color:#fff}
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:56px;background:linear-gradient(180deg,rgba(10,10,10,.7),#000);display:flex;justify-content:space-around;align-items:center;font-size:9.5px;color:var(--muted);z-index:6}
+  .tb{display:flex;flex-direction:column;align-items:center;gap:2px}.tb.on{color:#fff}.ic{font-size:17px}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+
+  <!-- ============ HOME ============ -->
+  <div class="screen" id="homeScr">
+    <div class="scroll">
+      <div class="hbar"><span class="hav">M</span><span class="hchip on">All</span><span class="hchip">Music</span><span class="hchip">Podcasts</span></div>
+
+      <div class="grid2" style="margin-top:6px">
+        <div class="gcard"><div class="gt" style="background:linear-gradient(135deg,#8a1e1e,#c92a2a)">O</div><div class="gl">Offline</div></div>
+        <div class="gcard"><div class="gt" style="background:linear-gradient(135deg,#5f3dc4,#845ef7)">♥</div><div class="gl">Liked Songs</div></div>
+        <div class="gcard"><div class="gt" style="background:linear-gradient(135deg,#1971c2,#3bc9db)">F</div><div class="gl">Fred again...</div></div>
+        <div class="gcard"><div class="gt" style="background:linear-gradient(135deg,#e8590c,#f08c00)">K</div><div class="gl">Karuppu (OST)</div></div>
+      </div>
+
+      <div class="fanhead"><span class="fa"></span><div><div class="fs">For fans of</div><div class="fn">Travis Scott</div></div></div>
+      <div class="rail">
+        <div class="rcard"><div class="rt" style="background:#f4f4f4"><span style="position:absolute;top:8px;left:8px;font-size:9px;font-weight:800;color:#111">THIS IS</span><span class="circ" style="background:#e8590c;top:34px"></span>Travis Scott</div><div class="rl">This is Travis Scott. The essential tracks.</div></div>
+        <div class="rcard"><div class="rt" style="background:#9be9b4"><span class="radio-tag">RADIO</span><span class="sp"></span><span class="circ"></span>Travis Scott</div><div class="rl">Travis Scott, Lil Baby, Gunna, Lil Uzi Vert…</div></div>
+        <div class="rcard"><div class="rt" style="background:#d0bfff"><span class="circ" style="background:#845ef7"></span>Drake Mix</div><div class="rl">Drake, J. Cole, Bruno Mars and more</div></div>
+      </div>
+
+      <!-- DISCOVERY DIAL CARD — placed between "For fans of" and "Popular radio" as instructed -->
+      <div class="dialcard" id="dialCard">
+        <span class="nb">NEW</span>
+        <div class="knob"><i></i></div>
+        <h3>Discovery Dial</h3>
+        <p>Your radio, your rules — set how far from the familiar you want to roam.</p>
+        <div class="ha">
+          <button class="hbtn solid" id="openRadio">Open</button>
+          <button class="hbtn ghost" id="homeSurprise">Surprise me</button>
+        </div>
+      </div>
+
+      <h2 class="sec">Popular radio</h2>
+      <div class="rail">
+        <div class="rcard"><div class="rt" style="background:#f5d76e"><span class="radio-tag">RADIO</span><span class="sp"></span><span class="circ" style="background:#c9a227"></span>Arijit Singh</div><div class="rl">Arijit Singh, Pritam, A.R. Rahman…</div></div>
+        <div class="rcard"><div class="rt" style="background:#f08a7a"><span class="radio-tag">RADIO</span><span class="sp"></span><span class="circ" style="background:#c9564a"></span>Kishore Kumar</div><div class="rl">Kishore Kumar, Kalyanji-Anandji…</div></div>
+        <div class="rcard"><div class="rt" style="background:#ffd43b"><span class="radio-tag">RADIO</span><span class="sp"></span><span class="circ" style="background:#e8b90c"></span>A.R. Rahman</div><div class="rl">A.R. Rahman, Arijit Singh…</div></div>
+      </div>
+      <div style="height:24px"></div>
+    </div>
+  </div>
+
+  <!-- ============ RADIO PAGE (feature home) ============ -->
+  <div class="screen" id="radioScr">
+    <div class="scroll">
+      <div class="rhead">
+        <span class="rback" id="rback">‹</span>
+        <div class="rart"><span class="radio-tag">RADIO</span><span class="circ"></span>DISCOVERY DIAL</div>
+        <div style="height:14px"></div>
+      </div>
+      <div class="rtitle">Your Discovery Radio</div>
+      <div class="rsub">Built from your lanes · never repeats a set</div>
+      <div class="rmeta">Made for <b style="color:#fff">Mohit</b> · dial-tuned</div>
+      <div class="ractions"><span class="ric">＋</span><span class="ric">↧</span><span class="ric">⋯</span><div class="rplay">▶</div></div>
+
+      <!-- chip row: the dial chip + More discovery live here, matching the real Radio page -->
+      <div class="chiprow">
+        <span class="rchip dialchip" id="dialToggle">◉ Discovery Dial</span>
+        <span class="rchip md" id="moreDisc">More discovery</span>
+        <span class="rchip">Non-personalized</span>
+        <span class="rchip">House</span>
+        <span class="rchip">Afro House</span>
+      </div>
+
+      <!-- expandable dial panel -->
+      <div class="dialpanel" id="dialPanel">
+        <div class="dp-row">
+          <div class="dnum" id="dnum">5</div>
+          <div class="dstate"><div class="s" id="dstate">Balanced</div><div class="d" id="ddesc">Your vibe, with surprises woven in.</div></div>
+        </div>
+        <input type="range" id="dial" min="0" max="10" value="5"/>
+        <div class="ticks"><span>0 · only what I know</span><span>10 · all new</span></div>
+        <div class="dp-lanes" id="lanes"></div>
+        <div class="langrow" id="langrow">
+          <button class="on" data-v="blend">Blend languages</button>
+          <button data-v="separate">Keep separate</button>
+        </div>
+        <input class="dp-mood" id="mood" placeholder="Mood (optional): kuthu but sweet · gym energy · soothing late-night"/>
+        <div class="dp-actions">
+          <button class="dp-btn go" id="build">Build my radio</button>
+          <button class="dp-btn sur" id="surprise">✦ Surprise me</button>
+        </div>
+      </div>
+
+      <div class="errbox" id="errbox"></div>
+      <div class="loading" id="loading"><div class="spin"></div>Tuning your station…</div>
+
+      <div class="meter" id="meter">
+        <div class="meterbar" id="meterbar"></div>
+        <div class="meterkey" id="meterkey"></div>
+      </div>
+      <div class="tlist" id="tlist"></div>
+      <div style="height:20px"></div>
+    </div>
+  </div>
+
+  <!-- ============ QUEUE (recently played lives here) ============ -->
+  <div class="screen" id="queueScr">
+    <div class="scroll">
+      <div class="qhead"><span class="qt">Queue</span><span class="qclose" id="qclose">⌄</span></div>
+      <div class="qsec">Now playing</div>
+      <div id="qnow"><div class="qempty">Nothing playing yet — tap a track on your Discovery Radio.</div></div>
+      <div class="qsec">↺ Recently played</div>
+      <div id="qrecent"><div class="qempty">Your history builds here as you play.</div></div>
+      <div class="qsec">Next up</div>
+      <div id="qnext"><div class="qempty">Build a station to fill your queue.</div></div>
+    </div>
+  </div>
+
+  <!-- player + tabbar -->
+  <div class="player" id="player">
+    <div class="part" id="ppart">♪</div>
+    <div class="pinfo"><div class="pt" id="ppt">Discovery Dial</div><div class="pa" id="ppa">Tap a track to start</div></div>
+    <span class="pic">▷</span>
+  </div>
+  <div class="tabbar">
+    <div class="tb on"><span class="ic">⌂</span>Home</div><div class="tb"><span class="ic">⌕</span>Search</div>
+    <div class="tb"><span class="ic">▤</span>Your Library</div><div class="tb"><span class="ic">＋</span>Create</div>
+  </div>
+</div>
+
+<script>
+// ---- CONFIG: after deploying to Vercel this stays '' (same origin). ----
+const API_BASE = '';
+
+const LANES = ["English Hip-Hop","Punjabi Hip-Hop","Tamil","Hindi","EDM / Techno","Indie","R&B / Soul","Lo-fi"];
+const STATES=[[0,"Only what I know","Your library only — plus forgotten favourites."],[2,"Mostly familiar","Your rotation, a couple of fresh cuts."],[4,"Leaning familiar","Comfort-first, reaching outward."],[5,"Balanced","Your vibe, with surprises woven in."],[7,"Leaning new","Mostly fresh, a few anchors."],[9,"Adventurous","Deep cuts and emerging artists."],[10,"All new","Nothing you've heard. Pure discovery."]];
+const NT={new:['#FF7A45','NEW'],res:['#8B5CF6','REDISCOVER'],fam:['#1ED760','FAMILIAR']};
+function stateFor(d){let s=STATES[0];for(const x of STATES){if(d>=x[0])s=x;}return s;}
+function lerp(a,b,t){return a+(b-a)*t}function hxp(c){return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]}
+function dialColor(d){const s=[[0,'#37C7C7'],[3,'#5AA9E6'],[5,'#8B5CF6'],[7,'#D65DB1'],[10,'#FF7A45']];for(let i=0;i<s.length-1;i++){if(d>=s[i][0]&&d<=s[i+1][0]){const t=(d-s[i][0])/(s[i+1][0]-s[i][0]);const a=hxp(s[i][1]),b=hxp(s[i+1][1]);return`rgb(${Math.round(lerp(a[0],b[0],t))},${Math.round(lerp(a[1],b[1],t))},${Math.round(lerp(a[2],b[2],t))})`}}return'#8B5CF6'}
+
+let sel=new Set(["English Hip-Hop","EDM / Techno"]),langMode="blend",dial=5;
+let shownIds=[], queue=[], recent=[], nowPlaying=null;
+
+// nav
+const phone=document.getElementById('phone');
+document.getElementById('openRadio').onclick=()=>phone.classList.add('nav-radio');
+document.getElementById('dialCard').onclick=(e)=>{if(e.target.id!=='homeSurprise'&&e.target.id!=='openRadio')phone.classList.add('nav-radio');};
+document.getElementById('rback').onclick=()=>phone.classList.remove('nav-radio');
+document.getElementById('player').onclick=()=>phone.classList.add('nav-queue');
+document.getElementById('qclose').onclick=()=>phone.classList.remove('nav-queue');
+document.getElementById('homeSurprise').onclick=(e)=>{e.stopPropagation();phone.classList.add('nav-radio');surprise();};
+
+// dial UI
+const dialEl=document.getElementById('dial');
+dialEl.oninput=()=>{dial=+dialEl.value;paintDial();};
+function paintDial(){document.documentElement.style.setProperty('--dialc',dialColor(dial));document.getElementById('dnum').textContent=dial;const s=stateFor(dial);document.getElementById('dstate').textContent=s[1];document.getElementById('ddesc').textContent=s[2];}
+const lanesEl=document.getElementById('lanes');
+LANES.forEach(l=>{const c=document.createElement('span');c.className='lchip'+(sel.has(l)?' on':'');c.textContent=l;c.onclick=()=>{if(sel.has(l))sel.delete(l);else{if(sel.size>=4)return;sel.add(l);}paintLanes();};c.dataset.l=l;lanesEl.appendChild(c);});
+function paintLanes(){document.querySelectorAll('.lchip').forEach(c=>c.classList.toggle('on',sel.has(c.dataset.l)));}
+document.querySelectorAll('#langrow button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#langrow button').forEach(x=>x.classList.remove('on'));b.classList.add('on');langMode=b.dataset.v;});
+document.getElementById('dialToggle').onclick=()=>document.getElementById('dialPanel').classList.toggle('open');
+paintDial();
+
+// ---- API call ----
+async function fetchStation(){
+  const err=document.getElementById('errbox');err.style.display='none';
+  document.getElementById('loading').classList.add('show');
+  try{
+    const r=await fetch(API_BASE+'/api/discover',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({lanes:[...sel],dial,mood:document.getElementById('mood').value.trim(),exclude:shownIds,market:'IN',langMode})});
+    const j=await r.json();
+    if(!r.ok||j.error)throw new Error(j.error||('HTTP '+r.status));
+    j.tracks.forEach(t=>shownIds.push(t.id));
+    renderTracks(j.tracks,j.counts,j.aiReasons);
+  }catch(e){
+    err.textContent='Could not reach the live API ('+e.message+'). If you are previewing the file locally, deploy to Vercel first — the backend runs there.';
+    err.style.display='block';
+  }finally{
+    document.getElementById('loading').classList.remove('show');
+  }
+}
+document.getElementById('build').onclick=fetchStation;
+document.getElementById('moreDisc').onclick=fetchStation;   // "More discovery" = a genuinely fresh set (never repeats)
+function surprise(){
+  const sh=[...LANES].sort(()=>Math.random()-0.5);sel=new Set(sh.slice(0,2+Math.floor(Math.random()*2)));
+  dial=5+Math.floor(Math.random()*5);dialEl.value=dial;document.getElementById('mood').value='';
+  paintDial();paintLanes();document.getElementById('dialPanel').classList.add('open');
+  fetchStation();
+}
+document.getElementById('surprise').onclick=surprise;
+
+function renderTracks(list,counts,ai){
+  const tot=list.length||1;
+  document.getElementById('meter').classList.add('show');
+  document.getElementById('meterbar').innerHTML=`<span style="width:${counts.new/tot*100}%;background:#FF7A45"></span><span style="width:${counts.res/tot*100}%;background:#8B5CF6"></span><span style="width:${counts.fam/tot*100}%;background:#1ED760"></span>`;
+  document.getElementById('meterkey').innerHTML=`<span class="mk"><i class="mkd" style="background:#FF7A45"></i><b>${Math.round(counts.new/tot*100)}%</b> new</span><span class="mk"><i class="mkd" style="background:#8B5CF6"></i><b>${Math.round(counts.res/tot*100)}%</b> rediscover</span><span class="mk"><i class="mkd" style="background:#1ED760"></i><b>${Math.round(counts.fam/tot*100)}%</b> familiar</span><span class="mk" style="margin-left:auto;color:var(--dim)">${ai?'✦ reasons by Claude':'template reasons'}</span>`;
+  const box=document.getElementById('tlist');box.innerHTML='';
+  queue=list.slice();
+  list.forEach((t,i)=>{
+    const el=document.createElement('div');el.className='track';el.style.animation=`fade .3s ${i*35}ms both`;
+    el.innerHTML=`<div class="tart" style="${t.art?`background-image:url(${t.art})`:''}">${t.art?'':'♪'}</div>
+      <div class="tinfo"><div class="tt">${t.title} <span class="ntag" style="background:${NT[t.tier][0]}22;color:${NT[t.tier][0]}">${NT[t.tier][1]}</span></div>
+      <div class="ta">${t.artist}</div><div class="why">${t.why}</div></div><span class="tdots">⋯</span>`;
+    el.onclick=()=>play(t);
+    box.appendChild(el);
+  });
+}
+
+// ---- player / queue / recently played ----
+function play(t){
+  if(nowPlaying)pushRecent(nowPlaying);
+  nowPlaying=t;
+  const p=document.getElementById('player');p.classList.add('green');
+  document.getElementById('ppart').style.backgroundImage=t.art?`url(${t.art})`:'';
+  document.getElementById('ppart').textContent=t.art?'':'♪';
+  document.getElementById('ppt').textContent=t.title;
+  document.getElementById('ppa').textContent=t.artist;
+  renderQueue();
+}
+function pushRecent(t){recent.unshift(t);recent=recent.slice(0,10);}
+function qrow(t,now){return`<div class="qrow"><div class="qart" style="${t.art?`background-image:url(${t.art})`:''}">${t.art?'':'♪'}</div><div class="qinfo"><div class="qtt${now?' now':''}">${t.title}</div><div class="qta">${t.artist}</div></div><span class="qlines">≡</span></div>`;}
+function renderQueue(){
+  document.getElementById('qnow').innerHTML=nowPlaying?qrow(nowPlaying,true):'<div class="qempty">Nothing playing yet.</div>';
+  document.getElementById('qrecent').innerHTML=recent.length?recent.map(t=>qrow(t)).join(''):'<div class="qempty">Your history builds here as you play.</div>';
+  const next=queue.filter(t=>t!==nowPlaying&&!recent.includes(t)).slice(0,6);
+  document.getElementById('qnext').innerHTML=next.length?next.map(t=>qrow(t)).join(''):'<div class="qempty">Build a station to fill your queue.</div>';
+}
+</script>
+</body>
+</html>
